@@ -38,12 +38,12 @@ public class TankDrive extends LinearOpMode {
     @Override
     public void runOpMode() {
         DcMotor backLeftMotor = hardwareMap.get(DcMotor.class, "left");
-        DcMotor backRightMotor = hardwareMap.get(DcMotor.class, "right");
+        DcMotor backRightMotor = hardwareMap.get(DcMotor.class, "rightnew");
         DcMotor intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
 
         // Motor directions: the two motors face opposite ways, so reverse the left one.
-        backLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        backRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        backLeftMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        backRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
 
         DcMotor[] driveMotors = {backLeftMotor, backRightMotor};
