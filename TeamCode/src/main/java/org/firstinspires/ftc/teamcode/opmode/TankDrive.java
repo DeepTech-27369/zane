@@ -39,7 +39,7 @@ public class TankDrive extends LinearOpMode {
     @Override
     public void runOpMode() {
         DcMotor backLeftMotor = hardwareMap.get(DcMotor.class, "left");
-        DcMotor backRightMotor = hardwareMap.get(DcMotor.class, "rightnew");
+        DcMotor backRightMotor = hardwareMap.get(DcMotor.class, "right");
         DcMotor intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
 
         // Motor directions: the two motors face opposite ways, so reverse the left one.
@@ -64,25 +64,27 @@ public class TankDrive extends LinearOpMode {
         while (opModeIsActive()) {
             // ----- Drive -----
             // Pushing a stick forward gives a negative Y value, so negate it.
-            double drive = applyDeadzone(-gamepad1.left_stick_y);
-            double turn = applyDeadzone(gamepad1.left_stick_x);
-            double spin = applyDeadzone(gamepad1.right_stick_x);
+//            double drive = applyDeadzone(-gamepad1.left_stick_y);
+//            double turn = applyDeadzone(gamepad1.left_stick_x);
+//            double spin = applyDeadzone(gamepad1.right_stick_x);
 
             double leftPower;
             double rightPower;
-            if (spin != 0) {
-                // Right stick: wheels go opposite ways so the robot turns in place
-                leftPower = spin;
-                rightPower = -spin;
-            } else {
-                // Left stick: forward/back plus turning
-                leftPower = drive + turn;
-                rightPower = drive - turn;
-                // Scale down so neither side goes past full power
-                double max = Math.max(1.0, Math.max(Math.abs(leftPower), Math.abs(rightPower)));
-                leftPower /= max;
-                rightPower /= max;
-            }
+            leftPower = gamepad1.left_stick_y;
+            rightPower = gamepad1.right_stick_y;
+//            if (spin != 0) {
+//                // Right stick: wheels go opposite ways so the robot turns in place
+//                leftPower = spin;
+//                rightPower = -spin;
+//            } else {
+//                // Left stick: forward/back plus turning
+//                leftPower = drive + turn;
+//                rightPower = drive - turn;
+//                // Scale down so neither side goes past full power
+//                double max = Math.max(1.0, Math.max(Math.abs(leftPower), Math.abs(rightPower)));
+//                leftPower /= max;
+//                rightPower /= max;
+//            }
 
             if (gamepad1.left_bumper) {
                 leftPower *= SLOW_MODE_SPEED;
