@@ -40,14 +40,18 @@ public class TankDrive extends LinearOpMode {
     public void runOpMode() {
         DcMotor backLeftMotor = hardwareMap.get(DcMotor.class, "left");
         DcMotor backRightMotor = hardwareMap.get(DcMotor.class, "right");
+        DcMotor frontLeftMotor = hardwareMap.get(DcMotor.class, "left2");
+        DcMotor frontRightMotor = hardwareMap.get(DcMotor.class, "right2");
         DcMotor intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
 
         // Motor directions: the two motors face opposite ways, so reverse the left one.
-        backLeftMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        backRightMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        backLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        frontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        backRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        frontRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
 
-        DcMotor[] driveMotors = {backLeftMotor, backRightMotor};
+        DcMotor[] driveMotors = {backLeftMotor, backRightMotor, frontLeftMotor, frontRightMotor};
         for (DcMotor motor : driveMotors) {
             motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             // BRAKE makes the robot stop quickly when you let go of the sticks
@@ -70,8 +74,8 @@ public class TankDrive extends LinearOpMode {
 
             double leftPower;
             double rightPower;
-            leftPower = gamepad1.left_stick_y;
-            rightPower = gamepad1.right_stick_y;
+            leftPower = gamepad1.left_stick_y - gamepad1.right_stick_x;
+            rightPower = gamepad1.left_stick_y + gamepad1.right_stick_x;
 //            if (spin != 0) {
 //                // Right stick: wheels go opposite ways so the robot turns in place
 //                leftPower = spin;
@@ -93,6 +97,8 @@ public class TankDrive extends LinearOpMode {
 
             backLeftMotor.setPower(leftPower);
             backRightMotor.setPower(rightPower);
+            frontLeftMotor.setPower(leftPower);
+            frontRightMotor.setPower(rightPower);
 
             // ----- Intake -----
             double intakeIn = Math.max(gamepad1.right_trigger, gamepad2.right_trigger);
