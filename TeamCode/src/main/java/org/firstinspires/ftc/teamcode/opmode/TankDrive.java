@@ -43,6 +43,7 @@ public class TankDrive extends LinearOpMode {
         DcMotor frontLeftMotor = hardwareMap.get(DcMotor.class, "left2");
         DcMotor frontRightMotor = hardwareMap.get(DcMotor.class, "right2");
         DcMotor intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
+        DcMotor shootMotor = hardwareMap.get(DcMotor.class, "shootMotor");
 
         // Motor directions: the two motors face opposite ways, so reverse the left one.
         backLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -50,6 +51,7 @@ public class TankDrive extends LinearOpMode {
         backRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         frontRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        shootMotor.setDirection(DcMotorSimple.Direction.FORWARD);
 
         DcMotor[] driveMotors = {backLeftMotor, backRightMotor, frontLeftMotor, frontRightMotor};
         for (DcMotor motor : driveMotors) {
@@ -59,9 +61,14 @@ public class TankDrive extends LinearOpMode {
         }
         intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-
+        boolean shooterState = false;
+        boolean lastRightBumper = false;
+        boolean lastdpadtouch = false;
+        boolean gearshiftstate = true;
+        double shootgear = 1.0;
         telemetry.addLine("Ready. Press START.");
         telemetry.update();
+
 
         waitForStart();
 
@@ -99,18 +106,48 @@ public class TankDrive extends LinearOpMode {
             backRightMotor.setPower(rightPower);
             frontLeftMotor.setPower(leftPower);
             frontRightMotor.setPower(rightPower);
-
             // ----- Intake -----
             double intakeIn = Math.max(gamepad1.right_trigger, gamepad2.right_trigger);
             double intakeOut = Math.max(gamepad1.left_trigger, gamepad2.left_trigger);
             double intakePower = (intakeIn - intakeOut) * INTAKE_SPEED;
             intakeMotor.setPower(intakePower);
+            boolean currentRightBumper = gamepad1.right_bumper;
+            boolean currentdpadtouch = gamepad1.dpad_up || gamepad1.dpad_down;
 
+            // 3. Only toggle on the exact frame the button changes from unpressed to pressed
+            if (currentRightBumper && !lastRightBumper) {
+                shooterState = !shooterState;
+            }
+
+            // 4. Save the current state for the next loop cycle
+            lastRightBumper = currentRightBumper;
+
+            // 5. Control your shooter motor/servo based on the state
+            if (shooterState) {
+                shootMotor.setPower(-shootgear);
+            }
+            if (!shooterState) {
+                shootMotor.setPower(0.0);
+            }
+
+            if (currentdpadtouch && !lastdpadtouch) {
+                gearshiftstate = !gearshiftstate;
+                if (gamepad1.dpad_up && shootgear < 1.0 && gearshiftstate) {
+                    shootgear = shootgear + 0.2;
+                }
+                if (gamepad1.dpad_down && shootgear > 0.0 && gearshiftstate) {
+                    shootgear = shootgear - 0.2;
+                }
+            }
+            lastdpadtouch = currentdpadtouch;
             // ----- Telemetry -----
             telemetry.addData("Mode", gamepad1.left_bumper ? "SLOW" : "NORMAL");
+            telemetry.addData("Mode", gamepad1.right_bumper ? "ON" : "OFF");
+            telemetry.addData("Mode", shooterState ? "ON" : "OFF");
             telemetry.addData("Left power", "%.2f", leftPower);
             telemetry.addData("Right power", "%.2f", rightPower);
             telemetry.addData("Intake power", "%.2f", intakePower);
+            telemetry.addData("Shooter power", "%.2f", shootgear);
             telemetry.update();
         }
 
