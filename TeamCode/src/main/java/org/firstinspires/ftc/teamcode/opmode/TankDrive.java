@@ -107,8 +107,8 @@ public class TankDrive extends LinearOpMode {
             frontLeftMotor.setPower(leftPower);
             frontRightMotor.setPower(rightPower);
             // ----- Intake -----
-            double intakeIn = Math.max(gamepad1.right_trigger, gamepad2.right_trigger);
-            double intakeOut = Math.max(gamepad1.left_trigger, gamepad2.left_trigger);
+            double intakeIn = 0.3*(Math.max(gamepad1.right_trigger, gamepad2.right_trigger));
+            double intakeOut = 0.3*(Math.max(gamepad1.left_trigger, gamepad2.left_trigger));
             double intakePower = (intakeIn - intakeOut) * INTAKE_SPEED;
             intakeMotor.setPower(intakePower);
             boolean currentRightBumper = gamepad1.right_bumper;
@@ -124,6 +124,7 @@ public class TankDrive extends LinearOpMode {
 
             // 5. Control your shooter motor/servo based on the state
             if (shooterState) {
+                //change this to positive after testing
                 shootMotor.setPower(-shootgear);
             }
             if (!shooterState) {
