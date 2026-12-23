@@ -3,7 +3,10 @@ package org.firstinspires.ftc.teamcode.opmode;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
 
 /*
  * Tank Drive TeleOp
@@ -36,15 +39,19 @@ public class TankDrive extends LinearOpMode {
     // Stick values smaller than this are ignored so the robot doesn't creep
     static final double DEADZONE = 0.05;
 
+    private static final double TICKS_PER_REV = 28.0;
+    //translation value for velocity -> RPM
     @Override
     public void runOpMode() {
-        DcMotor backLeftMotor = hardwareMap.get(DcMotor.class, "left");
-        DcMotor backRightMotor = hardwareMap.get(DcMotor.class, "right");
-        DcMotor frontLeftMotor = hardwareMap.get(DcMotor.class, "left2");
-        DcMotor frontRightMotor = hardwareMap.get(DcMotor.class, "right2");
+        DcMotorEx backLeftMotor = hardwareMap.get(DcMotorEx.class, "left");
+        DcMotorEx backRightMotor = hardwareMap.get(DcMotorEx.class, "right");
+        DcMotorEx frontLeftMotor = hardwareMap.get(DcMotorEx.class, "left2");
+        DcMotorEx frontRightMotor = hardwareMap.get(DcMotorEx.class, "right2");
         DcMotor intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
-        DcMotor shootMotor = hardwareMap.get(DcMotor.class, "shootMotor");
-
+        DcMotorEx shootMotor = hardwareMap.get(DcMotorEx.class, "shootMotor");
+        DcMotorEx shootMotor2 = hardwareMap.get(DcMotorEx.class, "shootMotor2");
+        Servo small = hardwareMap.get(Servo.class, "small");
+        Servo big = hardwareMap.get(Servo.class, "big");
         // Motor directions: the two motors face opposite ways, so reverse the left one.
         backLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         frontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -52,6 +59,7 @@ public class TankDrive extends LinearOpMode {
         frontRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         shootMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        shootMotor2.setDirection(DcMotorSimple.Direction.FORWARD);
 
         DcMotor[] driveMotors = {backLeftMotor, backRightMotor, frontLeftMotor, frontRightMotor};
         for (DcMotor motor : driveMotors) {
@@ -66,6 +74,7 @@ public class TankDrive extends LinearOpMode {
         boolean lastdpadtouch = false;
         boolean gearshiftstate = true;
         double shootgear = 1.0;
+        big.setPosition(0.0);
         telemetry.addLine("Ready. Press START.");
         telemetry.update();
 
@@ -107,8 +116,8 @@ public class TankDrive extends LinearOpMode {
             frontLeftMotor.setPower(leftPower);
             frontRightMotor.setPower(rightPower);
             // ----- Intake -----
-            double intakeIn = 0.3*(Math.max(gamepad1.right_trigger, gamepad2.right_trigger));
-            double intakeOut = 0.3*(Math.max(gamepad1.left_trigger, gamepad2.left_trigger));
+            double intakeIn = 0.7*(Math.max(gamepad1.right_trigger, gamepad2.right_trigger));
+            double intakeOut = 0.7*(Math.max(gamepad1.left_trigger, gamepad2.left_trigger));
             double intakePower = (intakeIn - intakeOut) * INTAKE_SPEED;
             intakeMotor.setPower(intakePower);
             boolean currentRightBumper = gamepad1.right_bumper;
@@ -121,14 +130,21 @@ public class TankDrive extends LinearOpMode {
 
             // 4. Save the current state for the next loop cycle
             lastRightBumper = currentRightBumper;
-
+            double currentRpm1 = (shootMotor.getVelocity() / TICKS_PER_REV) * 60.00;
+            double currentRpm2 = (shootMotor2.getVelocity() / TICKS_PER_REV) * 60.00;
+            // stores the current rpm of the shooters for checking later
             // 5. Control your shooter motor/servo based on the state
             if (shooterState) {
                 //change this to positive after testing
                 shootMotor.setPower(-shootgear);
+                shootMotor2.setPower(shootgear);
+                if ((currentRpm1 >= 2000) && (currentRpm2 >= 2000)) {
+
+                }
             }
             if (!shooterState) {
                 shootMotor.setPower(0.0);
+                shootMotor2.setPower(0.0);
             }
 
             if (currentdpadtouch && !lastdpadtouch) {
@@ -141,6 +157,7 @@ public class TankDrive extends LinearOpMode {
                 }
             }
             lastdpadtouch = currentdpadtouch;
+
             // ----- Telemetry -----
             telemetry.addData("Mode", gamepad1.left_bumper ? "SLOW" : "NORMAL");
             telemetry.addData("Mode", gamepad1.right_bumper ? "ON" : "OFF");
@@ -149,6 +166,8 @@ public class TankDrive extends LinearOpMode {
             telemetry.addData("Right power", "%.2f", rightPower);
             telemetry.addData("Intake power", "%.2f", intakePower);
             telemetry.addData("Shooter power", "%.2f", shootgear);
+            telemetry.addData("Small servo°", "%.2f", small.getPosition());
+            telemetry.addData("Big servo°", "%.2f", big.getPosition());
             telemetry.update();
         }
 
