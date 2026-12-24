@@ -75,6 +75,8 @@ public class TankDrive extends LinearOpMode {
         boolean gearshiftstate = true;
         double shootgear = 1.0;
         big.setPosition(0.0);
+        small.setPosition(0.2);
+        big.setPosition(0.7);
         telemetry.addLine("Ready. Press START.");
         telemetry.update();
 
@@ -157,7 +159,10 @@ public class TankDrive extends LinearOpMode {
                 }
             }
             lastdpadtouch = currentdpadtouch;
-
+            if (gamepad1.a) {
+                    small.setPosition(0.7);
+                    big.setPosition(0.0);
+            }
             // ----- Telemetry -----
             telemetry.addData("Mode", gamepad1.left_bumper ? "SLOW" : "NORMAL");
             telemetry.addData("Mode", gamepad1.right_bumper ? "ON" : "OFF");
@@ -168,6 +173,8 @@ public class TankDrive extends LinearOpMode {
             telemetry.addData("Shooter power", "%.2f", shootgear);
             telemetry.addData("Small servo°", "%.2f", small.getPosition());
             telemetry.addData("Big servo°", "%.2f", big.getPosition());
+            telemetry.addData("Bob?", big.getPosition() == 0.70 ? "Yes" : "No");
+            telemetry.addData("Bobby?", small.getPosition() == 0.2 ? "Yes" : "No");
             telemetry.update();
         }
 
