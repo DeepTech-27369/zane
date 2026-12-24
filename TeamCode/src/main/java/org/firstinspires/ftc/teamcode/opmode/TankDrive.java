@@ -58,7 +58,7 @@ public class TankDrive extends LinearOpMode {
         backRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         frontRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        shootMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        shootMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         shootMotor2.setDirection(DcMotorSimple.Direction.FORWARD);
 
         DcMotor[] driveMotors = {backLeftMotor, backRightMotor, frontLeftMotor, frontRightMotor};
@@ -160,8 +160,10 @@ public class TankDrive extends LinearOpMode {
             }
             lastdpadtouch = currentdpadtouch;
             if (gamepad1.a) {
+                if (small.getPosition() == 0.2){
                     small.setPosition(0.7);
                     big.setPosition(0.0);
+                }
             }
             // ----- Telemetry -----
             telemetry.addData("Mode", gamepad1.left_bumper ? "SLOW" : "NORMAL");
@@ -171,10 +173,10 @@ public class TankDrive extends LinearOpMode {
             telemetry.addData("Right power", "%.2f", rightPower);
             telemetry.addData("Intake power", "%.2f", intakePower);
             telemetry.addData("Shooter power", "%.2f", shootgear);
-            telemetry.addData("Small servo°", "%.2f", small.getPosition());
-            telemetry.addData("Big servo°", "%.2f", big.getPosition());
-            telemetry.addData("Bob?", big.getPosition() == 0.70 ? "Yes" : "No");
             telemetry.addData("Bobby?", small.getPosition() == 0.2 ? "Yes" : "No");
+            telemetry.addData("Small servo°", "%.2f", small.getPosition());
+            telemetry.addData("Bob?", big.getPosition() <= 0.71 && big.getPosition() >= 0.69 ? "Yes" : "No");
+            telemetry.addData("Big servo°", "%.4f", big.getPosition());
             telemetry.update();
         }
 
