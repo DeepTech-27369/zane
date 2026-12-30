@@ -1,45 +1,39 @@
 package org.firstinspires.ftc.teamcode.auto.tuning;
 
-import com.acmerobotics.roadrunner.geometry.Pose2d;
-import com.acmerobotics.roadrunner.geometry.Vector2d;
-import com.acmerobotics.roadrunner.trajectory.Trajectory;
-import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.acmerobotics.roadrunner.Pose2d;
+import com.acmerobotics.roadrunner.Vector2d;
+import com.acmerobotics.roadrunner.ftc.Actions;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
-import org.firstinspires.ftc.teamcode.auto.roadrunner.SampleTankDrive;
+import org.firstinspires.ftc.teamcode.MecanumDrive;
+import org.firstinspires.ftc.teamcode.TankDrive;
 
-/*
- * This is an example of a more complex path to really test the tuning.
- */
-@Autonomous(group = "RR Tuning")
-public class SplineTest extends LinearOpMode {
+public final class SplineTest extends LinearOpMode {
     @Override
     public void runOpMode() throws InterruptedException {
-        SampleTankDrive drive = new SampleTankDrive(hardwareMap, this::opModeIsActive);
-
-        try {
+        Pose2d beginPose = new Pose2d(0, 0, 0);
+        if (TuningOpModes.DRIVE_CLASS.equals(MecanumDrive.class)) {
+            MecanumDrive drive = new MecanumDrive(hardwareMap, beginPose);
 
             waitForStart();
 
-            if (isStopRequested()) return;
+            Actions.runBlocking(
+                drive.actionBuilder(beginPose)
+                        .splineTo(new Vector2d(30, 30), Math.PI / 2)
+                        .splineTo(new Vector2d(0, 60), Math.PI)
+                        .build());
+        } else if (TuningOpModes.DRIVE_CLASS.equals(TankDrive.class)) {
+            TankDrive drive = new TankDrive(hardwareMap, beginPose);
 
-            Trajectory traj = drive.trajectoryBuilder(new Pose2d())
-                    .splineTo(new Vector2d(7.5, 7.5), 0)
-                    .build();
+            waitForStart();
 
-            drive.followTrajectory(traj);
-
-            if (isStopRequested()) return;
-            sleep(2000);
-            if (isStopRequested()) return;
-
-            drive.followTrajectory(
-                    drive.trajectoryBuilder(traj.end(), true)
-                            .splineTo(new Vector2d(0, 0), Math.toRadians(180))
-                            .build()
-            );
-        } finally {
-            drive.setMotorPowers(0, 0);
+            Actions.runBlocking(
+                    drive.actionBuilder(beginPose)
+                            .splineTo(new Vector2d(30, 30), Math.PI / 2)
+                            .splineTo(new Vector2d(0, 60), Math.PI)
+                            .build());
+        } else {
+            throw new RuntimeException();
         }
     }
 }

@@ -59,7 +59,7 @@ public class TankDrive extends LinearOpMode {
         frontRightMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         shootMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-        shootMotor2.setDirection(DcMotorSimple.Direction.FORWARD);
+        shootMotor2.setDirection(DcMotorSimple.Direction.REVERSE);
 
         DcMotor[] driveMotors = {backLeftMotor, backRightMotor, frontLeftMotor, frontRightMotor};
         for (DcMotor motor : driveMotors) {
