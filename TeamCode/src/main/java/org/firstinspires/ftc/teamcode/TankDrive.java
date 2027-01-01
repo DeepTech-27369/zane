@@ -44,6 +44,7 @@ import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
@@ -70,7 +71,7 @@ public final class TankDrive {
                 RevHubOrientationOnRobot.UsbFacingDirection.FORWARD;
 
         // drive model parameters
-        public double inPerTick = 0.0204;
+        public double inPerTick = 1;
         public double trackWidthTicks = 0;
 
         // feedforward parameters (in tick units)
@@ -236,7 +237,7 @@ public final class TankDrive {
         //   add additional motors on each side if you have them
         //   see https://ftc-docs.firstinspires.org/en/latest/hardware_and_software_configuration/configuring/index.html
         leftMotors = Arrays.asList(hardwareMap.get(DcMotorEx.class, "left"), hardwareMap.get(DcMotorEx.class, "left2"));
-        rightMotors = Arrays.asList(hardwareMap.get(DcMotorEx.class, "right"), hardwareMap.get(DcMotorEx.class, "left2"));
+        rightMotors = Arrays.asList(hardwareMap.get(DcMotorEx.class, "right"), hardwareMap.get(DcMotorEx.class, "right2"));
 
         for (DcMotorEx m : leftMotors) {
             m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -245,8 +246,14 @@ public final class TankDrive {
             m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         }
 
-        // TODO: reverse motor directions if needed
-        //   leftMotors.get(0).setDirection(DcMotorSimple.Direction.REVERSE);
+        // Road Runner needs positive power to drive the robot forward. The teleop reverses the left
+        // side instead, but it drives forward with negative power (stick up is negative).
+        for (DcMotorEx m : leftMotors) {
+            m.setDirection(DcMotorSimple.Direction.FORWARD);
+        }
+        for (DcMotorEx m : rightMotors) {
+            m.setDirection(DcMotorSimple.Direction.REVERSE);
+        }
 
         // TODO: make sure your config has an IMU with this name (can be BNO or BHI)
         //   see https://ftc-docs.firstinspires.org/en/latest/hardware_and_software_configuration/configuring/index.html
@@ -255,7 +262,7 @@ public final class TankDrive {
 
         voltageSensor = hardwareMap.voltageSensor.iterator().next();
 
-        localizer = new PinpointLocalizer(hardwareMap, PARAMS.inPerTick, pose);
+        localizer = new DriveLocalizer(pose);
 
         FlightRecorder.write("TANK_PARAMS", PARAMS);
     }
