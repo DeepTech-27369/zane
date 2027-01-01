@@ -59,19 +59,24 @@ public class TankDrive extends LinearOpMode {
     // how long the boost lasts after a gate opens (ms)
     static final double BOOST_TIME = 150;
     private static final double TICKS_PER_REV = 28.0;
-    //translation value for velocity -> RPM
-    @Override
-    public void runOpMode() {
-        DcMotorEx backLeftMotor = hardwareMap.get(DcMotorEx.class, "left");
-        DcMotorEx backRightMotor = hardwareMap.get(DcMotorEx.class, "right");
-        DcMotorEx frontLeftMotor = hardwareMap.get(DcMotorEx.class, "left2");
-        DcMotorEx frontRightMotor = hardwareMap.get(DcMotorEx.class, "right2");
-        DcMotor intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
-        DcMotorEx shootMotor = hardwareMap.get(DcMotorEx.class, "shootMotor");
-        DcMotorEx shootMotor2 = hardwareMap.get(DcMotorEx.class, "shootMotor2");
-        Servo small_pollen = hardwareMap.get(Servo.class, "small");
-        Servo big_nectar = hardwareMap.get(Servo.class, "big");
-        Servo gate = hardwareMap.get(Servo.class, "gate");
+    private DcMotorEx backLeftMotor, backRightMotor, frontLeftMotor, frontRightMotor, shootMotor, shootMotor2;
+    private DcMotor intakeMotor;
+    private Servo smallPollen, bigNectar, gate;
+    private boolean shooterState, lastRightBumper, lastDpadTouch, gearshiftState, pollenOpen, nectarOpen;
+
+    public void hardwareMap() {
+        backLeftMotor = hardwareMap.get(DcMotorEx.class, "left");
+        backRightMotor = hardwareMap.get(DcMotorEx.class, "right");
+        frontLeftMotor = hardwareMap.get(DcMotorEx.class, "left2");
+        frontRightMotor = hardwareMap.get(DcMotorEx.class, "right2");
+        intakeMotor = hardwareMap.get(DcMotor.class, "intakeMotor");
+        shootMotor = hardwareMap.get(DcMotorEx.class, "shootMotor");
+        shootMotor2 = hardwareMap.get(DcMotorEx.class, "shootMotor2");
+        smallPollen = hardwareMap.get(Servo.class, "small");
+        bigNectar = hardwareMap.get(Servo.class, "big");
+        gate = hardwareMap.get(Servo.class, "gate");
+    }
+    public void setDir() {
         // Motor directions: the two motors face opposite ways, so reverse the left one.
         backLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         frontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -80,6 +85,21 @@ public class TankDrive extends LinearOpMode {
         intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         shootMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         shootMotor2.setDirection(DcMotorSimple.Direction.REVERSE);
+    }
+    public void setStates() {
+        shooterState = false;
+        lastRightBumper = false;
+        lastDpadTouch = false;
+        gearshiftState = true;
+        pollenOpen = false;
+        nectarOpen = false;
+
+    }
+    @Override
+    public void runOpMode() {
+        hardwareMap();
+        setDir();
+        setStates();
 
         DcMotor[] driveMotors = {backLeftMotor, backRightMotor, frontLeftMotor, frontRightMotor};
         for (DcMotor motor : driveMotors) {
@@ -89,23 +109,15 @@ public class TankDrive extends LinearOpMode {
         }
         intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         intakeMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        boolean shooterState = false;
-        boolean lastRightBumper = false;
-        boolean lastdpadtouch = false;
-        boolean gearshiftstate = true;
+
         double shootgear = 0.65;
-        boolean pollenOpen = false, nectarOpen = false;
         ElapsedTime boostTimer = new ElapsedTime();
         double boostTargetRpm = 0.0;
-        // Trims added to the servo positions, adjusted with gamepad 2's dpad:
-        //   up/down = small pollen, right/left = big nectar
-        // double pollenTrim = 0.0;
-        // double nectarTrim = 0.0;
-        // boolean lastG2Up = false, lastG2Down = false, lastG2Left = false, lastG2Right = false;
+
         // closed servo positions (the servos are very bad about their angle so to check
         // we need to use a range)
-        small_pollen.setPosition(SMALL_CLOSED);
-        big_nectar.setPosition(BIG_CLOSED);
+        smallPollen.setPosition(SMALL_CLOSED);
+        bigNectar.setPosition(BIG_CLOSED);
         telemetry.addLine("Ready. Press START.");
         telemetry.update();
 
@@ -146,40 +158,22 @@ public class TankDrive extends LinearOpMode {
             lastRightBumper = currentRightBumper;
             double currentRpm1 = (shootMotor.getVelocity() / TICKS_PER_REV) * 60.00;
             double currentRpm2 = (shootMotor2.getVelocity() / TICKS_PER_REV) * 60.00;
-            // stores the current rpm of the shooters for checking later
-            // Uses the state to toggle the shooter
-            //motors get fast enough then servos open and the balls go into shooters
-            // moves servo 1 step at a time(configurable w STEP variable
-            // (the actual setPosition happens below, after the speed check, as position + trim)
-        /*
-            if (gamepad2.dpad_up && !lastG2Up) pollenTrim += STEP;
-            if (gamepad2.dpad_down && !lastG2Down) pollenTrim -= STEP;
-            if (gamepad2.dpad_right && !lastG2Right) nectarTrim += STEP;
-            if (gamepad2.dpad_left && !lastG2Left) nectarTrim -= STEP;
-            lastG2Up = gamepad2.dpad_up;
-            lastG2Down = gamepad2.dpad_down;
-            lastG2Right = gamepad2.dpad_right;
-            lastG2Left = gamepad2.dpad_left;
-        */
 
-            // Gates (gamepad 1): open while held, but only once both shooters are at speed
-            //   A = small pollen, B = big nectar
-            // abs() so a reversed motor reporting negative velocity still counts
             boolean atSpeed = Math.abs(currentRpm1) >= SHOOT_RPM && Math.abs(currentRpm2) >= SHOOT_RPM;
-            // Once a gate is open it stays open while the button is held, even if the RPM dips
+            // once a gate is open it stays open while the button is held, even if the RPM dips
             // when a ball hits the shooter (otherwise the gate would slam shut mid-shot)
             boolean wasPollenOpen = pollenOpen, wasNectarOpen = nectarOpen;
             pollenOpen = gamepad1.a && shooterState && (atSpeed || pollenOpen);
             nectarOpen = gamepad1.b && shooterState && (atSpeed || nectarOpen);
-            // a gate just opened -> start a short boost
+            // once a gate opens,  start a short boost
             double avgRpm = (Math.abs(currentRpm1) + Math.abs(currentRpm2)) / 2.0;
             if ((pollenOpen && !wasPollenOpen) || (nectarOpen && !wasNectarOpen)) {
                 boostTimer.reset();
                 boostTargetRpm = avgRpm + BOOST_RPM;
             }
             boolean boosting = (pollenOpen || nectarOpen) && boostTimer.milliseconds() < BOOST_TIME;
-            small_pollen.setPosition(pollenOpen ? SMALL_OPEN : SMALL_CLOSED);
-            big_nectar.setPosition(nectarOpen ? BIG_OPEN : BIG_CLOSED);
+            smallPollen.setPosition(pollenOpen ? SMALL_OPEN : SMALL_CLOSED);
+            bigNectar.setPosition(nectarOpen ? BIG_OPEN : BIG_CLOSED);
 
             if (shooterState) {
                 double shootPwr = shootgear;
@@ -192,30 +186,23 @@ public class TankDrive extends LinearOpMode {
                 shootMotor.setPower(shootPwr);
                 shootMotor2.setPower(shootPwr);
             }
-            // servo trim testing (disabled):
-            // small_pollen.setPosition(Math.max(0.0, Math.min(1.0, pollenPos + pollenTrim)));
-            // big_nectar.setPosition(Math.max(0.0, Math.min(1.0, nectarPos + nectarTrim)));
+
             if (!shooterState) {
                 shootMotor.setPower(0.0);
                 shootMotor2.setPower(0.0);
             }
             // gear changing to manipulate Shooter Power to avoid overshooting/undershooting
-            if (currentdpadtouch && !lastdpadtouch) {
-                gearshiftstate = !gearshiftstate;
-                if (gamepad1.dpad_up && shootgear < 1.0 && gearshiftstate) {
+            if (currentdpadtouch && !lastDpadTouch) {
+                gearshiftState = !gearshiftState;
+                if (gamepad1.dpad_up && shootgear < 1.0 && gearshiftState) {
                     shootgear = shootgear + 0.01;
                 }
-                if (gamepad1.dpad_down && shootgear > 0.0 && gearshiftstate) {
+                if (gamepad1.dpad_down && shootgear > 0.0 && gearshiftState) {
                     shootgear = shootgear - 0.01;
                 }
             }
-            lastdpadtouch = currentdpadtouch;
-//            if (gamepad1.a) {
-//                if (small_pollen.getPosition() <= 0.71 && small_pollen.getPosition() >= 0.69){
-//                    small_pollen.setPosition(0.2);
-//                    big_nectar.setPosition(0.7);
-//                }
-//            }
+            lastDpadTouch = currentdpadtouch;
+
             // ----- Telemetry -----
             telemetry.addData("Mode", gamepad1.left_bumper ? "SLOW" : "NORMAL");
             telemetry.addData("Mode", gamepad1.right_bumper ? "ON" : "OFF");
@@ -228,12 +215,10 @@ public class TankDrive extends LinearOpMode {
             telemetry.addData("Shooter2 rpm", "%.2f", currentRpm2);
             telemetry.addData("Shooters at speed?", atSpeed ? "YES - gates ready" : "no");
             telemetry.addData("Shooter boost", boosting ? String.format("ON -> %.0f rpm", boostTargetRpm) : "off");
-            telemetry.addData("pollen servo within range?", small_pollen.getPosition() <= 0.71 && small_pollen.getPosition() >= 0.69 ? "Yes" : "No");
-            telemetry.addData("Small servo°", "%.2f", small_pollen.getPosition());
-          //telemetry.addData("Pollen trim (g2 dpad up/down)", "%+.2f", pollenTrim);
-          //telemetry.addData("Nectar trim (g2 dpad right/left)", "%+.2f", nectarTrim);
-            telemetry.addData("Nectar servo within range?", big_nectar.getPosition() <= 0.71 && big_nectar.getPosition() >= 0.69 ? "Yes" : "No");
-            telemetry.addData("Big servo°", "%.4f", big_nectar.getPosition());
+            telemetry.addData("pollen servo within range?", smallPollen.getPosition() <= 0.71 && smallPollen.getPosition() >= 0.69 ? "Yes" : "No");
+            telemetry.addData("Small servo°", "%.2f", smallPollen.getPosition());
+            telemetry.addData("Nectar servo within range?", bigNectar.getPosition() <= 0.71 && bigNectar.getPosition() >= 0.69 ? "Yes" : "No");
+            telemetry.addData("Big servo°", "%.4f", bigNectar.getPosition());
             telemetry.update();
         }
 
