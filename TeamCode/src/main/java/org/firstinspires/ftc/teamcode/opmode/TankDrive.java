@@ -103,8 +103,8 @@ public class TankDrive extends LinearOpMode {
             frontLeftMotor.setPower(leftPower);
             frontRightMotor.setPower(rightPower);
             // ----- Intake -----
-            double intakeIn = 0.7*(Math.max(gamepad1.right_trigger, gamepad2.right_trigger));
-            double intakeOut = 0.7*(Math.max(gamepad1.left_trigger, gamepad2.left_trigger));
+            double intakeIn = 0.9*(Math.max(gamepad1.right_trigger, gamepad2.right_trigger));
+            double intakeOut = 0.9*(Math.max(gamepad1.left_trigger, gamepad2.left_trigger));
             double intakePower = (intakeIn - intakeOut) * INTAKE_SPEED;
             intakeMotor.setPower(intakePower);
             boolean currentRightBumper = gamepad1.right_bumper;
@@ -130,7 +130,7 @@ public class TankDrive extends LinearOpMode {
             }
             //speed check
             if ((currentRpm1 >= 2000) && (currentRpm2 >= 2000)) {
-                small_pollen.setPosition(0.2);
+                small_pollen.setPosition(0.5);
                 big_nectar.setPosition(0.7);
             } else {
                 small_pollen.setPosition(0.7);
